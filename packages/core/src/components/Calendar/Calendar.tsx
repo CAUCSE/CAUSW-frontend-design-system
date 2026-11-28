@@ -22,6 +22,7 @@ import { ChevronLeft, ChevronRight } from '@causw/icons';
 
 import {
   calendar,
+  categoryDot,
   eventBarStyles,
   type EventBarStylesVariants,
   type CalendarVariants,
@@ -46,6 +47,8 @@ export interface CalendarProps extends CalendarVariants {
   selectedEndDate?: Date;
   onDateClick?: (date: Date) => void;
   onEventClick?: (event: CalendarEvent) => void;
+  /** 일정 목록 다이얼로그를 열 날짜와 포커스를 돌려줄 버튼을 전달한다. */
+  onOpenDateEvents?: (date: Date, trigger: HTMLButtonElement) => void;
   onPrevMonth?: (date: Date) => void;
   onNextMonth?: (date: Date) => void;
   enableHover?: boolean;
@@ -135,6 +138,7 @@ const CalendarRoot = ({
   selectedEndDate,
   onDateClick,
   onEventClick,
+  onOpenDateEvents,
   onPrevMonth,
   onNextMonth,
   enableHover = false,
@@ -155,6 +159,8 @@ const CalendarRoot = ({
     cellSemiTransparent,
     eventList,
     eventItemHeight,
+    eventDateCell,
+    eventDateTarget,
   } = calendar({ size, hoverEffect: enableHover });
 
   const [uncontrolledMonth, setUncontrolledMonth] = useState(defaultMonth);
@@ -296,6 +302,9 @@ const CalendarRoot = ({
             const isCurrentDateInMonth = isSameMonth(currentDate, currentMonth);
 
             const daysEvents = eventsByDate.get(dateKey) || [];
+            const eventCount = onOpenDateEvents
+              ? daysEvents.filter(Boolean).length
+              : 0;
 
             const isToday = showToday && isSameDay(currentDate, today);
             const isStart =
@@ -326,26 +335,24 @@ const CalendarRoot = ({
             else if (isToday) selectionState = 'today';
             else if (getDay(currentDate) % 6 === 0) selectionState = 'weekend';
 
-            return (
-              <Flex
-                key={dateKey}
-                direction="column"
-                align="center"
-                justify="start"
-                className={mergeStyles(
-                  cell(),
-                  !isCurrentDateInMonth && cellSemiTransparent(),
-                )}
-                onClick={() => onDateClick?.(currentDate)}
-              >
-                <span className={calendar({ selectionState }).dayNumber()}>
+            const cellClassName = mergeStyles(
+              cell(),
+              !isCurrentDateInMonth && cellSemiTransparent(),
+            );
+            const cellContent = (
+              <>
+                <span
+                  className={calendar({ selectionState }).dayNumber({
+                    className: eventCount ? eventDateTarget() : undefined,
+                  })}
+                >
                   {day}
                 </span>
-                <Flex className={eventList()}>
+                <Flex as="span" className={eventList()}>
                   {daysEvents.map((ev, idx) => {
                     if (!ev) {
                       return (
-                        <div
+                        <span
                           key={`empty-${idx}`}
                           className={eventItemHeight()}
                         />
@@ -393,20 +400,25 @@ const CalendarRoot = ({
                     });
 
                     return (
-                      <div
+                      <span
                         key={`${ev.id}-${idx}`}
                         className={mergeStyles(
                           eventWrapper(),
                           eventItemHeight(),
+                          onOpenDateEvents && eventDateTarget(),
                         )}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEventClick?.(ev);
-                        }}
+                        onClick={
+                          onOpenDateEvents
+                            ? undefined
+                            : (e) => {
+                                e.stopPropagation();
+                                onEventClick?.(ev);
+                              }
+                        }
                       >
-                        <div className={bgBar()} />
+                        <span className={bgBar()} />
                         {indexInSegment === 0 && (
-                          <div
+                          <span
                             className={textLayer()}
                             style={{
                               width: `calc(${segmentDuration} * 100%)`,
@@ -414,12 +426,43 @@ const CalendarRoot = ({
                             }}
                           >
                             <span className={textSpan()}>{ev.title}</span>
-                          </div>
+                          </span>
                         )}
-                      </div>
+                      </span>
                     );
                   })}
                 </Flex>
+              </>
+            );
+
+            return onOpenDateEvents ? (
+              <Flex
+                key={dateKey}
+                as="button"
+                type="button"
+                direction="column"
+                align="center"
+                justify="start"
+                className={mergeStyles(cellClassName, eventDateCell())}
+                disabled={eventCount === 0}
+                aria-haspopup={eventCount ? 'dialog' : undefined}
+                aria-label={`${format(currentDate, 'M월 d일 EEEE', { locale: ko })}, 일정 ${eventCount}개`}
+                onClick={(event) =>
+                  onOpenDateEvents(currentDate, event.currentTarget)
+                }
+              >
+                {cellContent}
+              </Flex>
+            ) : (
+              <Flex
+                key={dateKey}
+                direction="column"
+                align="center"
+                justify="start"
+                className={cellClassName}
+                onClick={() => onDateClick?.(currentDate)}
+              >
+                {cellContent}
               </Flex>
             );
           })}
@@ -430,6 +473,12 @@ const CalendarRoot = ({
 };
 CalendarRoot.displayName = 'Calendar';
 
+const CalendarCategoryDot = ({ color }: { color: CalendarEvent['color'] }) => (
+  <span aria-hidden="true" className={categoryDot({ color })} />
+);
+CalendarCategoryDot.displayName = 'Calendar.CategoryDot';
+
 export const Calendar = Object.assign(CalendarRoot, {
   Nav: CalendarNav,
+  CategoryDot: CalendarCategoryDot,
 });

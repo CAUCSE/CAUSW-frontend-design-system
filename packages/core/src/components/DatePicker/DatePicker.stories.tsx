@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { expect, fn, userEvent, within } from '@storybook/test';
 import { useState } from 'react';
 import { CTAButton } from '../CTAButton';
 import { Dialog } from '../Dialog';
@@ -26,6 +27,20 @@ export const Default: Story = {};
 export const WithDefaultValue: Story = {
   args: {
     defaultValue: new Date(2026, 1, 7),
+    onValueChange: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: '2026.02.07' }));
+
+    const body = within(canvasElement.ownerDocument.body);
+    const calendar = await body.findByRole('menu');
+    await userEvent.click(within(calendar).getByText('8', { exact: true }));
+
+    await expect(args.onValueChange).toHaveBeenCalledWith(new Date(2026, 1, 8));
+    await expect(
+      canvas.getByRole('button', { name: '2026.02.08' }),
+    ).toBeVisible();
   },
 };
 

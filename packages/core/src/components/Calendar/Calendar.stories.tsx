@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { fn } from '@storybook/test';
+import { expect, fn, userEvent, within } from '@storybook/test';
 import { useState, useEffect } from 'react';
 import { isBefore } from 'date-fns';
 import { Calendar, type CalendarEvent } from './Calendar';
@@ -10,7 +10,10 @@ import { VStack } from '../VStack';
 const meta = {
   title: 'Components/Calendar',
   component: Calendar,
-  subcomponents: { 'Calendar.Nav': Calendar.Nav },
+  subcomponents: {
+    'Calendar.Nav': Calendar.Nav,
+    'Calendar.CategoryDot': Calendar.CategoryDot,
+  },
   parameters: {
     layout: 'padded',
   },
@@ -128,6 +131,59 @@ export const Fixed_SM: Story = {
 
 export const Fixed_MD: Story = {
   args: { ...Default_Responsive.args, size: 'md' },
+};
+
+export const WithDateEvents: Story = {
+  args: {
+    ...Default_Responsive.args,
+    events: [
+      {
+        id: 'midterm',
+        title: '중간고사',
+        startDate: '2025-10-27',
+        endDate: '2025-10-29',
+        color: 'blue',
+      },
+    ],
+    onOpenDateEvents: fn(),
+  },
+  render: (args) => (
+    <>
+      <Calendar {...args} />
+      <div className="mt-3 flex items-center gap-2">
+        <Calendar.CategoryDot color="blue" />
+        시험 일정
+      </div>
+    </>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const emptyDate = canvas.getByRole('button', { name: /10월 26일/ });
+    const date = canvas.getByRole('button', { name: /10월 28일.*일정 1개/ });
+    const eventBar = date.querySelector<HTMLElement>(
+      ':scope > span:nth-child(2) > span',
+    );
+
+    await expect(emptyDate).toBeDisabled();
+    await expect(date).toHaveStyle({ pointerEvents: 'none' });
+    if (!eventBar)
+      throw new Error('일정의 두 번째 날짜에 블록이 있어야 합니다.');
+    await userEvent.click(eventBar);
+    await userEvent.click(within(date).getByText('28', { exact: true }));
+    date.focus();
+    await userEvent.keyboard('{Enter}');
+
+    await expect(args.onOpenDateEvents).toHaveBeenCalledTimes(3);
+    for (const call of [1, 2, 3]) {
+      await expect(args.onOpenDateEvents).toHaveBeenNthCalledWith(
+        call,
+        new Date(2025, 9, 28),
+        date,
+      );
+    }
+    await expect(args.onDateClick).not.toHaveBeenCalled();
+    await expect(args.onEventClick).not.toHaveBeenCalled();
+  },
 };
 
 export const Interactive_Range_Selection: Story = {

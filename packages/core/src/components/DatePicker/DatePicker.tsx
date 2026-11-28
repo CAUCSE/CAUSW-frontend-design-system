@@ -11,7 +11,11 @@ import { Text } from '../Text';
 
 type DatePickerCalendarProps = Omit<
   CalendarProps,
-  'defaultMonth' | 'selectedStartDate' | 'selectedEndDate' | 'onDateClick'
+  | 'defaultMonth'
+  | 'selectedStartDate'
+  | 'selectedEndDate'
+  | 'onDateClick'
+  | 'onOpenDateEvents'
 >;
 
 const isValidDate = (value: Date | undefined): value is Date =>
