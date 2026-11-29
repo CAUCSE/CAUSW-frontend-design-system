@@ -34,6 +34,9 @@ export const calendar = tv({
 
     eventList: ['w-full flex flex-col gap-1'],
     eventItemHeight: 'min-h-[20px] h-auto flex-shrink-0 cursor-pointer',
+    eventDateCell:
+      'pointer-events-none focus-visible:outline-2 focus-visible:outline-blue-700',
+    eventDateTarget: 'pointer-events-auto',
   },
 
   variants: {
@@ -106,7 +109,7 @@ export const eventBarStyles = tv({
     },
     color: {
       gray: { bgBar: 'bg-gray-100' },
-      blue: { bgBar: 'bg-blue-100' },
+      blue: { bgBar: 'bg-blue-200' },
       orange: { bgBar: 'bg-orange-100' },
       red: { bgBar: 'bg-red-100' },
       skyblue: { bgBar: 'bg-skyblue-100' },
@@ -121,3 +124,17 @@ export const eventBarStyles = tv({
   },
 });
 export type EventBarStylesVariants = VariantProps<typeof eventBarStyles>;
+
+export const categoryDot = tv({
+  base: 'size-2 shrink-0 rounded-full',
+  variants: {
+    color: {
+      gray: 'bg-[#9ca3af]',
+      blue: 'bg-[#60a5fa]',
+      orange: 'bg-[#fb923c]',
+      red: 'bg-[#f87171]',
+      skyblue: 'bg-[#7dd3fc]',
+      purple: 'bg-[#ae71f8]',
+    },
+  },
+});
