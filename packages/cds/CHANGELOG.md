@@ -1,5 +1,12 @@
 # @causw/design-system
 
+## 0.0.44
+
+### Patch Changes
+
+- Updated dependencies [a5daa7f]
+  - @causw/core@0.2.0
+
 ## 0.0.43
 
 ### Patch Changes
